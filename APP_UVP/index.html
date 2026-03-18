@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <link rel="manifest" href="manifest.json">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#d81e5b">
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js')
+        .then(reg => console.log('Service Worker registrado', reg))
+        .catch(err => console.log('Error al registrar SW', err));
+    });
+  }
+</script>
+    <meta charset="UTF-8">
+    <style>
+        :root {
+            /* Degradado y colores oficiales UVP que configuraste */
+            --uvp-guinda: linear-gradient(90deg, #f99a14 0%, #d81e5b 50%, #8a2be2 100%);
+            --uvp-amarillo: #f99a14;
+            --uvp-morado: #7b1e7a;
+            --uvp-negro: #1a1a1a;
+            --bg-messenger: #ffffff;
+            --bot-bubble: #e4e6eb;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: transparent;
+            overflow: hidden;
+        }
+
+        video {
+            width: 100%;
+            /* Ocupa todo el ancho de la burbuja */
+            max-height: 350px;
+            /* Aumentamos de 200px a 350px para que se vea mejor */
+            background: #000;
+            border-radius: 10px;
+            display: block;
+            margin-top: 10px;
+        }
+
+
+
+        #floating-icon {
+            width: 80px;
+            height: 80px;
+            cursor: pointer;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1000;
+            user-select: none;
+            -webkit-user-drag: none;
+            pointer-events: auto;
+            display: block;
+            /*esto lo ara visible al inico */
+        }
+
+        /* Icono Flotante (Tu carita azul) */
+
+        #floating-icon:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+
+        /* Contenedor del Chatbox */
+        #chat-window {
+            display: none;
+            width: 320px;
+            height: 480px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.2);
+            flex-direction: column;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 999;
+        }
+
+        /*Analizar que pedo aqui */
+
+
+        .header {
+            background: var(--uvp-guinda);
+            color: white;
+            padding: 12px;
+            border-radius: 15px 15px 0 0;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            cursor: move;
+            user-select: none;
+
+            /*checar que pedo aqui x2*/
+        }
+
+        .close-btn {
+            cursor: pointer;
+
+            font-weight: bold;
+        }
+
+        /*checar que pedo aqui x2*/
+
+        .messages {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            scroll-behavior: smooth;
+        }
+
+        /* Burbujas de Chat */
+        .bubble {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        .typing {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            ;
+
+        }
+
+        .typing span {
+            width: 6px;
+            height: 6px;
+            background: #999;
+            border-radius: 50%;
+            animation: typing 1s infinite;
+
+        }
+
+        .typing span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0% {
+                opacity: 0.2;
+                transform: translateY(0);
+            }
+
+            50% {
+                opacity: 1;
+                transform: translateY(-3px);
+            }
+
+            100% {
+                opacity: 0.2;
+                transform: translateY(0);
+            }
+        }
+
+        .bot {
+            background: var(--bot-bubble);
+            align-self: flex-start;
+            border-bottom-left-radius: 4px;
+            color: #050505;
+        }
+
+        .user {
+            background: var(--uvp-guinda);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 4px;
+        }
+
+        /* Estilo de Botones de Opciones */
+        .options-area {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .btn-option {
+            background: white;
+            border: 1px solid #d81e5b;
+            /* checar que pedo aqui */
+            color: var(--uvp-negro);
+            padding: 8px 12px;
+            border-radius: 15px;
+            cursor: pointer;
+            text-align: center;
+            font-size: 13px;
+            transition: 0.2s;
+
+            /* checar que pedo aqui */
+        }
+
+        .btn-option:hover {
+            background: var(--uvp-amarillo);
+            color: white;
+            transform: translateX(5px);
+
+            /* checar que pedo */
+        }
+
+        .input-name {
+            border: 1px solid #ddd;
+            padding: 8px;
+            border-radius: 10px;
+            margin-top: 5px;
+            outline: none;
+            width: 80%;
+        }
+
+        .input-name:focus {
+            border-color: var(--uvp-morado);
+        }
+
+        .bot b {
+            color: var(--uvp-negro);
+        }
+
+
+        img.instruccion {
+            width: 100%;
+            border-radius: 10px;
+            margin-top: 10px;
+            border: 1px solid #ddd;
+        }
+
+        .timestamp {
+            font-size: 12px;
+            color: gray;
+            margin: 5px;
+            text-align: right;
+        }
+
+        .reporte {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            padding: 8px;
+            margin: 5px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .reporte p {
+            margin: 2px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="chat-window">
+        <div class="header">
+            <span>Asistencia UVP</span>
+            <span class="close-btn" onclick="toggleChat()">×</span>
+        </div>
+        <div class="messages" id="chatBody">
+            <div class="bubble bot">Hola, me llamo Soporte UVP. ¿En qué puedo ayudarte?</div>
+            <div class="options-area" id="main-options">
+                <button class="btn-option" onclick="startSupport()">🛠️ Soporte Técnico</button>
+                <button class="btn-option" onclick="sendSimple('Reportar Insumos')">Reportar Insumos</button>
+            </div>
+        </div>
+    </div>
+
+
+    <img src="logo.png" id="floating-icon">
+
+    <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
+
+    <script>
+        // Inicializa el canal
+        new QWebChannel(qt.webChannelTransport, function (channel) {
+            window.puente = channel.objects.puente;
+        });
+        let problemaActual = "";
+
+        // Variable global que recibirá el nombre de la PC desde Python
+        window.nombreDeEstaPC = "Detectando PC...";
+
+
+        function toggleChat() {
+            const chat = document.getElementById('chat-window');
+            const logo = document.getElementById('floating-icon');
+            if (chat.style.display === 'flex') {
+                // Si el chat está abierto, lo cerramos y mostramos el logo
+                chat.style.display = 'none';
+                logo.style.display = 'block';
+                if (window.puente) window.puente.ajustarTamano(false);
+            } else {
+                // Si el chat está cerrado, lo abrimos y ocultamos el logo
+                chat.style.display = 'flex';
+                logo.style.display = 'none';
+                if (window.puente) window.puente.ajustarTamano(true);
+                const rect = logo.getBoundingClientRect();
+                chat.style.top = '0px';
+                chat.style.left = '0px';
+
+
+            }
+        }
+
+
+
+        function appendUserMsg(text) {
+            const body = document.getElementById('chatBody');
+            body.innerHTML += `<div class="bubble user">${text}</div>`;
+            body.scrollTop = body.scrollHeight;
+        }
+
+        function appendBotMsg(text) {
+            removeTyping();
+            const body = document.getElementById('chatBody');
+            body.innerHTML += `<div class="bubble bot">${text}</div>`;
+            body.scrollTop = body.scrollHeight;
+        }
+
+        function startSupport() {
+
+            document.getElementById('main-options').style.display = 'none';
+            appendUserMsg("Soporte Técnico");
+            botTyping();
+
+            setTimeout(() => {
+                appendBotMsg("Perfecto, vamos a resolverlo. Por favor, indique qué error tiene:");
+
+                const body = document.getElementById('chatBody');
+                body.innerHTML += `
+                    <div class="options-area" id="error-options">
+                        <button class="btn-option" onclick="showSteps('PANTALLA AZUL')">🖥️ PANTALLA AZUL</button>
+                        <button class="btn-option" onclick="showSteps('AUDIO')">🔊 NO HAY AUDIO</button>
+                        <button class="btn-option" onclick="showSteps('PROYECCION')">📽️ NO PUEDO PROYECTAR</button>
+                        <button class="btn-option" onclick="showSteps('CABLEADO')">🔌 CABLEADO</button>
+                    </div>`;
+            }, 600);
+        }
+
+        function showSteps(tipo) {
+            problemaActual = tipo;
+            document.getElementById('error-options').style.display = 'none';
+            appendUserMsg(tipo);
+            botTyping();
+
+            setTimeout(() => {
+                const body = document.getElementById('chatBody'); // <-- Definimos el body aquí
+                let contenidoBot = "";
+                let mediaHTML = "";
+
+                if (tipo === 'PROYECCION') {
+                    // Solo mostramos la pregunta del divisor
+                    appendBotMsg("Para poder ayudarte mejor, ¿tu equipo cuenta con un divisor de señal (cajita metálica)?<br><img src='assents/divisor.png' class='instruccion'>");
+                    body.innerHTML += `
+                        <div class="options-area" id="divisor-check">
+                            <button class="btn-option" onclick="guiaConDivisor()">✅ SÍ, TIENE</button>
+                            <button class="btn-option" onclick="guiaSinDivisor()">❌ NO, ES DIRECTO</button>
+                        </div>`;
+                    return;
+                }
+                else if (tipo === 'AUDIO') {
+                    contenidoBot = "<b>Soporte de Audio:</b><br>1. Verifica que el cable esté en el puerto verde.<br>2. Sube el volumen directamente en el proyector (Control o botones).";
+                    mediaHTML = `
+                <img src="assets/audio.jpg" class="instruccion">
+                <video controls autoplay muted loop class="instruccion">
+                    <source src="assets/audio_video.webm" type="video/webm">
+                </video>`;
+                }
+
+                else if (tipo === 'PANTALLA AZUL') {
+                    contenidoBot = "<b>Error Crítico:</b><br>Esto es un error de Windows. Intenta lo siguiente:<br>1. Mantén el botón de encendido 10 segundos.<br>2. Deja que la PC descanse un momento y vuelve a encender.";
+                    mediaHTML = `
+                <img src="assets/pantalla_azul.jpg" class="instruccion">
+                <video controls autoplay muted loop class="instruccion">
+                    <source src="assets/reinicio.webm" type="video/webm">
+                </video>`;
+                }
+
+                else if (tipo === 'CABLEADO') {
+                    contenidoBot = "<b>Revisión de HDMI:</b><br>1. Desconecta el cable HDMI del proyector.<br>2. Reinicia tu equipo.<br>3. Una vez encendido, vuelve a conectar el HDMI firmemente.";
+                    mediaHTML = `
+                <img src="assets/hdmi.jpg" class="instruccion">
+                <video controls autoplay muted loop class="instruccion">
+                    <source src="assets/hdmi_fix.webm" type="video/webm">
+                </video>`;
+                }
+                // Para otros errores, mostramos la guía genérica y los botones finales
+                appendBotMsg(contenidoBot);
+                addFinalButtons(); // <-- Usamos la función auxiliar que creaste
+
+            }, 800);
+        }
+
+
+        function guiaConDivisor() {
+            document.getElementById('divisor-check').style.display = 'none';
+            appendUserMsg("Sí, tiene divisor");
+            botTyping();
+
+            setTimeout(() => {
+                appendBotMsg(`<b>Ayuda con Divisor:</b><br>
+                Asegúrate de que los cables estén bien conectados, puedes ver este video para corroborar.<br>
+                <video  controls autoplay muted playsinline>
+                    <source src="assents/DIVISOR.webm" type="video/webm">
+                </video>
+                    
+
+                ¿Ya se ve la proyección?`);
+                addFinalButtons();
+            }, 800);
+        }
+        function guiaSinDivisor() {
+            document.getElementById('divisor-check').style.display = 'none';
+            appendUserMsg("No, es directo");
+            botTyping();
+            setTimeout(() => {
+                appendBotMsg(`<b>Pasos a seguir:</b><br>
+                1. Revisa que el proyector esté encendido.<br>
+                2. Presiona <b>Windows + P</b> y 'Duplicado'.<br>
+                <img src="prueba.jpg" class="instruccion"><br>
+                ¿Ya se ve la proyección?`);
+                addFinalButtons();
+            }, 800);
+        }
+        function addFinalButtons() {
+            document.getElementById('chatBody').innerHTML += `
+                <div class="options-area" id="final-check">
+                    <button class="btn-option" onclick="finish(true)">✅ SÍ, GRACIAS</button>
+                    <button class="btn-option" onclick="finish(false)">❌ NO, LLAMAR TÉCNICO</button>
+                    <button class="btn-option" onclick="resetMenu()" style="border-color: #7b1e7a;">🏠 Volver al Inicio</button>
+                </div>`;
+        }
+
+        function finish(solved) {
+            document.getElementById('final-check').style.display = 'none';
+
+            if (solved) {
+
+                appendUserMsg("SÍ");
+
+                appendBotMsg("¡Excelente! Nos vemos.");
+            } else {
+
+                appendUserMsg("NO");
+                appendBotMsg("Okey, contactaremos a un técnico. Por favor coloca tu nombre:");
+                const body = document.getElementById('chatBody');
+                body.innerHTML += `
+                    <div id="name-input-area" style="display: flex; gap: 5px; align-items: center;">
+                        <input type="text" class="input-name" id="userName" placeholder="Tu nombre...">
+                        <button class="btn-option" style="flex: 1;" onclick="sendTicket()">OK</button>
+                    </div>`;
+            }
+        }
+
+        function sendTicket() {
+
+            const nombre = document.getElementById('userName').value;
+            if (!nombre) return alert("Escribe tu nombre");
+
+            document.getElementById('name-input-area').style.display = 'none';
+            appendUserMsg(nombre);
+
+            // Usamos la variable que Python inyectará (window.nombreDeEstaPC)
+            const pcIdentificada = window.nombreDeEstaPC || "PC Desconocida";
+            /*MODIFICACION AQUI EL 06/03/2026*/
+
+            let aula = "Desconocida";
+            let equipo = pcIdentificada;
+            if (pcIdentificada.includes("-")) {
+                let partes = pcIdentificada.split("-");
+                // Asumimos que el 12 es el aula y 03 el equipo (ajusta según necesites)
+                // O simplemente mostramos el nombre completo como equipo:
+                equipo = partes[1];
+                aula = partes[0]; // O un valor fijo si todas las PC-XXXX pertenecen a un lugar
+            }
+            const match = pcIdentificada.match(/Aula(\d+)[-_](\d+)/i);
+            if (match) {
+                aula = match[1];
+                equipo = match[2];
+            }
+            const now = new Date();
+            const fechaHora = now.toLocaleString(); // Ejemplo: "08/03/2026, 18:02:15"
+
+            setTimeout(() => {
+                appendBotMsg(`Entendido <b>${nombre}</b>. He enviado tu reporte.<br><br>
+                      <b>Falla:</b> ${problemaActual}<br>
+                      <b>Aula:</b> ${equipo}<br>
+                      <b>Fecha y hora:</b> ${fechaHora}<br><br>
+                      El técnico va en camino.`);
+                if (window.puente) {
+                    window.puente.enviarReporte(
+                        nombre,
+                        aula,
+                        problemaActual,
+                        equipo
+                    );
+                }
+                iniciarTemporizadorSeguimiento(nombre, aula, equipo);
+            }, 800);
+
+
+
+
+        }
+        const icon = document.getElementById("floating-icon");
+        const chatHeader = document.querySelector(".header");
+
+        let isDragging = false;
+        let moved = false;
+
+        let lastMouseX = 0;
+        let lastMouseY = 0;
+
+        function iniciarArrastre(e) {
+            isDragging = true;
+            moved = false;
+            lastMouseX = e.screenX;
+            lastMouseY = e.screenY;
+        }
+        icon.addEventListener("mousedown", iniciarArrastre);
+        chatHeader.addEventListener("mousedown", iniciarArrastre);
+
+
+
+
+        document.addEventListener("mousemove", (e) => {
+            if (!isDragging || !window.puente) return;
+
+            const dx = e.screenX - lastMouseX;
+            const dy = e.screenY - lastMouseY;
+
+            // Si hay movimiento real, marcamos como "drag"
+            if (Math.abs(dx) > 2 || Math.abs(dy) > 2) {
+                moved = true;
+            }
+
+            window.puente.moverVentana(dx, dy);
+            lastMouseX = e.screenX;
+            lastMouseY = e.screenY;
+        });
+
+        document.addEventListener("mouseup", (e) => {
+            if (isDragging && !moved) {
+                // Solo si NO hubo movimiento, lo tratamos como click
+                if (window.puente) {
+                    window.puente.posicionInteligente();
+                }
+                if (e.target.id === "floating-icon" || e.target.closest("#floating-icon")) {
+                    toggleChat();
+                }
+            }
+            isDragging = false;
+        });
+
+
+
+
+        function botTyping() {
+            const body = document.getElementById('chatBody');
+            const typingHTML = `
+    <div class="bubble bot typing" id="typing-indicator">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>`;
+            body.innerHTML += typingHTML;
+            body.scrollTop = body.scrollHeight;
+        }
+        function removeTyping() {
+            const typing = document.getElementById("typing-indicator");
+            if (typing) typing.remove();
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+            if (window.rutaVideo) {
+                document.getElementById("videoSource").src = window.rutaVideo;
+            }
+        });
+        function resetMenu() {
+            const body = document.getElementById('chatBody');
+            body.innerHTML = `
+        <div class="bubble bot">Entendido, regresando al menú...</div>
+        <div class="options-area" id="main-options">
+            <button class="btn-option" onclick="startSupport()">🛠️ Soporte Técnico</button>
+            <button class="btn-option" onclick="sendSimple('Reportar Insumos')">Reportar Insumos</button>
+        </div>`;
+            // Asegúrate de re-mostrar los botones si estaban ocultos
+            document.getElementById('main-options').style.display = 'flex';
+        }
+        function obtenerEdificio(aula) {
+
+            const num = parseInt(aula);
+
+            if (num >= 1101 && num <= 1990) {
+                return "Kukulcan";
+            }
+
+            if (num >= 2101 && num <= 2990) {
+                return "Calmecac";
+            }
+            if (num >= 3101 && num <= 3990) {
+                return "Aztlan";
+            }
+            if (num >= 4101 && num <= 4990) {
+                return "tlaloc";
+            }
+            if (num >= 5101 && num <= 5990) {
+                return "Bachilleres";
+            }
+            if (num >= 6101 && num <= 6990) {
+                return "Teocali";
+            }
+            if (num >= 7101 && num <= 7990) {
+                return "Cuetlaxcoapan";
+            }
+
+            return "Otro";
+        }
+        // Variable de tiempo (puedes bajarla a 5000 para probar que funcione en 5 segundos)
+        const TIEMPO_ESPERA_TECNICO = 10000; // 15 minutos = 900000 ms
+
+        function iniciarTemporizadorSeguimiento(nombre, aula, equipo) {
+            setTimeout(() => {
+                botTyping();
+                setTimeout(() => {
+                    removeTyping();
+                    appendBotMsg(`Hola de nuevo. Han pasado 15 minutos, <b>¿ya llegó el técnico a atenderte?</b>`);
+                    const body = document.getElementById('chatBody');
+                    body.innerHTML += `
+                <div class="options-area" id="follow-up-options">
+                    <button class="btn-option" onclick="confirmarLlegada()">✅ SÍ, YA ESTÁ AQUÍ</button>
+                    <button class="btn-option" onclick="reclamarTecnico('${nombre}', '${aula}', '${equipo}')">❌ NO, SIGO ESPERANDO</button>
+                </div>`;
+                    body.scrollTop = body.scrollHeight;
+                }, 1000);
+            }, TIEMPO_ESPERA_TECNICO);
+        }
+
+        function confirmarLlegada() {
+            document.getElementById('follow-up-options').style.display = 'none';
+            appendUserMsg("SÍ, YA LLEGÓ");
+            botTyping();
+
+            setTimeout(() => {
+                appendBotMsg("¡Excelente! Por favor, califica el servicio del técnico:");
+                const body = document.getElementById('chatBody');
+                body.innerHTML += `
+            <div class="options-area" id="rating-area" style="flex-direction: row; justify-content: center; font-size: 25px; gap: 15px;">
+                <span style="cursor:pointer" onclick="finalizarConRating('😠')">😠</span>
+                <span style="cursor:pointer" onclick="finalizarConRating('😐')">😐</span->
+                <span style="cursor:pointer" onclick="finalizarConRating('😊')">😊</span>
+                <span style="cursor:pointer" onclick="finalizarConRating('🤩')">🤩</span>
+            </div>`;
+                body.scrollTop = body.scrollHeight;
+            }, 800);
+        }
+
+        function reclamarTecnico(nombre, aula, equipo) {
+            document.getElementById('follow-up-options').style.display = 'none';
+            appendUserMsg("NO HA LLEGADO");
+            botTyping();
+
+            setTimeout(() => {
+                appendBotMsg("Lamento la demora. He enviado un <b>recordatorio prioritario</b>. Por favor, espera un poco más.");
+
+                if (window.puente) {
+                    window.puente.enviarReporte(nombre + " (RETRASO)", aula, "RECLAMO: " + problemaActual, equipo);
+                }
+
+                // Volver a esperar otros 15 minutos
+                iniciarTemporizadorSeguimiento(nombre, aula, equipo);
+            }, 1000);
+        }
+
+        function finalizarConRating(emoji) {
+            const ratingArea = document.getElementById('rating-area');
+            if (ratingArea) ratingArea.style.display = 'none';
+
+            appendBotMsg(`Gracias por tu calificación ${emoji}. Reiniciando sistema...`);
+
+            setTimeout(() => {
+                resetMenu();
+            }, 2500);
+        }
+
+
+
+    </script>
+</body>
+
+</html>
